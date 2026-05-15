@@ -1,0 +1,46 @@
+# CI/CD Pipeline for PGT Global Network
+# Runs ESLint and Vite build checks on every Pull Request to main
+# This ensures code quality before any code gets merged
+
+name: CI – Lint & Build Check
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+jobs:
+  lint-and-build:
+    name: Lint & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout the code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Step 2: Setup Node.js (matches the project requirement of Node 18+)
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      # Step 3: Install all dependencies (including devDependencies for ESLint/Vite)
+      - name: Install dependencies
+        run: npm ci
+
+      # Step 4: Run ESLint to catch code quality issues
+      - name: Run ESLint
+        run: npm run lint
+
+      # Step 5: Run Vite production build to catch TypeScript & build errors
+      # We skip env variable errors since Supabase keys are not needed for a build check
+      - name: Run production build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder-anon-key' }}
